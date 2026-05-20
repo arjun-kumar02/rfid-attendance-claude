@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RFID Attendance System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOGIN PAGE -->
+  <div id="loginPage" class="page active">
+    <div class="login-bg">
+      <div class="grid-overlay"></div>
+      <div class="orb orb1"></div>
+      <div class="orb orb2"></div>
+    </div>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">⬡</div>
+        <span class="logo-text">RFID<span class="accent">ATTEND</span></span>
+      </div>
+      <h2 class="login-title">Administrator Login</h2>
+      <p class="login-sub">Secure access to attendance management</p>
+      <div id="loginError" class="error-msg hidden"></div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="admin@example.com" autocomplete="off"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary full-width" onclick="loginAdmin()">
+        <span>Sign In</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <p class="login-hint">Default: admin@rfid.com / Admin@1234</p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboardPage" class="page">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">⬡</div>
+        <span class="logo-text">RFID<span class="accent">ATTEND</span></span>
+        <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active" onclick="showSection('dashboard')">
+          <span class="nav-icon">◈</span> Dashboard
+        </li>
+        <li class="nav-item" onclick="showSection('students')">
+          <span class="nav-icon">◉</span> Students
+        </li>
+        <li class="nav-item" onclick="showSection('attendance')">
+          <span class="nav-icon">◐</span> Attendance
+        </li>
+        <li class="nav-item" onclick="showSection('register')">
+          <span class="nav-icon">◌</span> Register Card
+        </li>
+        <li class="nav-item" onclick="showSection('reports')">
+          <span class="nav-icon">◎</span> Reports
+        </li>
+        <li class="nav-item" onclick="showSection('settings')">
+          <span class="nav-icon">⊙</span> Settings
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">A</div>
+          <div>
+            <div class="user-name">Administrator</div>
+            <div class="user-email" id="sidebarEmail">admin@rfid.com</div>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logoutAdmin()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="top-bar">
+        <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="top-bar-title" id="pageTitle">Dashboard</div>
+        <div class="top-bar-right">
+          <div class="live-indicator">
+            <span class="pulse-dot"></span> LIVE
+          </div>
+          <div class="top-time" id="topTime"></div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD SECTION -->
+      <section id="sec-dashboard" class="content-section active">
+        <div class="section-header">
+          <h1>Overview</h1>
+          <p>Real-time attendance monitoring</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card" style="--accent: #00f5a0">
+            <div class="stat-icon">◉</div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Students</div>
+          </div>
+          <div class="stat-card" style="--accent: #00c3ff">
+            <div class="stat-icon">◈</div>
+            <div class="stat-value" id="statPresent">0</div>
+            <div class="stat-label">Present Today</div>
+          </div>
+          <div class="stat-card" style="--accent: #ff6b6b">
+            <div class="stat-icon">◐</div>
+            <div class="stat-value" id="statAbsent">0</div>
+            <div class="stat-label">Absent Today</div>
+          </div>
+          <div class="stat-card" style="--accent: #ffd700">
+            <div class="stat-icon">◎</div>
+            <div class="stat-value" id="statRate">0%</div>
+            <div class="stat-label">Attendance Rate</div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Scans <span class="badge live">LIVE</span></h3>
+              <span class="card-sub">Auto-refreshing</span>
+            </div>
+            <div class="recent-list" id="recentScans">
+              <div class="empty-state">Waiting for card scans...</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Weekly Overview</h3>
+            </div>
+            <div class="chart-container">
+              <canvas id="weeklyChart" width="300" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENTS SECTION -->
+      <section id="sec-students" class="content-section">
+        <div class="section-header">
+          <h1>Students</h1>
+          <p>Manage registered students</p>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Student List</h3>
+            <div class="header-actions">
+              <input type="text" id="studentSearch" placeholder="Search name or ID..." class="search-input" oninput="filterStudents()" />
+              <button class="btn-primary sm" onclick="showSection('register')">+ Add Student</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="studentsTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Student ID</th>
+                  <th>Card UID</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsBody">
+                <tr><td colspan="7" class="empty-row">Loading students...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ATTENDANCE SECTION -->
+      <section id="sec-attendance" class="content-section">
+        <div class="section-header">
+          <h1>Attendance Log</h1>
+          <p>All attendance records</p>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Attendance Records</h3>
+            <div class="header-actions">
+              <input type="date" id="filterDate" class="search-input" onchange="filterAttendance()" />
+              <button class="btn-outline sm" onclick="exportCSV()">⬇ Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Card UID</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceBody">
+                <tr><td colspan="6" class="empty-row">Loading attendance...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REGISTER SECTION -->
+      <section id="sec-register" class="content-section">
+        <div class="section-header">
+          <h1>Register Card</h1>
+          <p>Link RFID card to a student</p>
+        </div>
+        <div class="register-grid">
+          <div class="card">
+            <div class="card-header"><h3>New Student Registration</h3></div>
+            <div id="registerMsg" class="hidden"></div>
+            <div class="form-group">
+              <label>Full Name *</label>
+              <input type="text" id="regName" placeholder="Student full name" />
+            </div>
+            <div class="form-group">
+              <label>Student ID *</label>
+              <input type="text" id="regStudentId" placeholder="e.g. STU2024001" />
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <input type="text" id="regDept" placeholder="e.g. Computer Science" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="regEmail" placeholder="student@example.com" />
+            </div>
+            <div class="form-group">
+              <label>RFID Card UID *</label>
+              <div class="uid-input-group">
+                <input type="text" id="regCardUID" placeholder="Scan card or enter manually" />
+                <div class="uid-status" id="uidStatus">
+                  <span class="scan-indicator" id="scanIndicator">⬡ Waiting...</span>
+                </div>
+              </div>
+              <p class="hint">Scan card on device or check "Pending Scans" below</p>
+            </div>
+            <button class="btn-primary full-width" onclick="registerStudent()">Register Student</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Pending Card Scans</h3>
+              <span class="badge live">LIVE</span>
+            </div>
+            <p class="card-sub-text">Cards scanned on device but not yet registered appear here.</p>
+            <div id="pendingScans" class="pending-list">
+              <div class="empty-state">No pending scans</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS SECTION -->
+      <section id="sec-reports" class="content-section">
+        <div class="section-header">
+          <h1>Reports</h1>
+          <p>Generate and download attendance reports</p>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Generate Report</h3></div>
+          <div class="report-form">
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="reportFrom" class="search-input" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <input type="date" id="reportTo" class="search-input" />
+            </div>
+            <div class="form-group">
+              <label>Student (optional)</label>
+              <select id="reportStudent" class="search-input">
+                <option value="">All Students</option>
+              </select>
+            </div>
+            <button class="btn-primary" onclick="generateReport()">Generate</button>
+          </div>
+        </div>
+        <div class="card" id="reportResult" style="display:none">
+          <div class="card-header">
+            <h3>Report Results</h3>
+            <button class="btn-outline sm" onclick="exportReportCSV()">⬇ Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Name</th><th>Student ID</th><th>Days Present</th><th>Days Absent</th><th>Rate</th></tr>
+              </thead>
+              <tbody id="reportBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS SECTION -->
+      <section id="sec-settings" class="content-section">
+        <div class="section-header">
+          <h1>Settings</h1>
+          <p>Configure system parameters</p>
+        </div>
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header"><h3>Firebase Configuration</h3></div>
+            <div class="form-group">
+              <label>API Key</label>
+              <input type="text" id="cfg-apiKey" placeholder="AIza..." />
+            </div>
+            <div class="form-group">
+              <label>Auth Domain</label>
+              <input type="text" id="cfg-authDomain" placeholder="project.firebaseapp.com" />
+            </div>
+            <div class="form-group">
+              <label>Project ID</label>
+              <input type="text" id="cfg-projectId" placeholder="your-project-id" />
+            </div>
+            <div class="form-group">
+              <label>Database URL</label>
+              <input type="text" id="cfg-databaseURL" placeholder="https://project.firebaseio.com" />
+            </div>
+            <button class="btn-primary" onclick="saveFirebaseConfig()">Save & Reconnect</button>
+            <div id="configMsg" class="hidden" style="margin-top:12px"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>System Settings</h3></div>
+            <div class="form-group">
+              <label>Institution Name</label>
+              <input type="text" id="cfg-instName" placeholder="My School / College" />
+            </div>
+            <div class="form-group">
+              <label>Working Days (per week)</label>
+              <input type="number" id="cfg-workDays" value="5" min="1" max="7" />
+            </div>
+            <div class="form-group">
+              <label>Auto-Refresh Interval (seconds)</label>
+              <input type="number" id="cfg-refresh" value="5" min="3" max="60" />
+            </div>
+            <button class="btn-primary" onclick="saveSystemSettings()">Save Settings</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: Edit Student -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Student</h3>
+        <button onclick="closeModal('editModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="editName" />
+      </div>
+      <div class="form-group">
+        <label>Student ID</label>
+        <input type="text" id="editStudentId" />
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        <input type="text" id="editDept" />
+      </div>
+      <div class="form-group">
+        <label>Card UID</label>
+        <input type="text" id="editCardUID" />
+      </div>
+      <input type="hidden" id="editKey" />
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeModal('editModal')">Cancel</button>
+        <button class="btn-primary" onclick="saveEditStudent()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Firebase SDK -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.8.0/firebase-app-compat.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.8.0/firebase-auth-compat.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.8.0/firebase-database-compat.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
